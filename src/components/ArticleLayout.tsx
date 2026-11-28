@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation'
 import { AppContext } from '@/app/providers'
 import { Container } from '@/components/Container'
 import { Prose } from '@/components/Prose'
+import type { Locale } from '@/i18n/config'
+import { getDictionary } from '@/i18n/dictionaries'
 import { type ArticleWithSlug } from '@/lib/articles'
 import { formatDate } from '@/lib/formatDate'
 import RegistrationForm from './RegistrationForm'
@@ -25,11 +27,16 @@ function ArrowLeftIcon(props: React.ComponentPropsWithoutRef<'svg'>) {
 
 export function ArticleLayout({
   article,
+  lang,
+  contentLang = lang,
   children,
 }: {
   article: ArticleWithSlug
+  lang: Locale
+  contentLang?: Locale
   children: React.ReactNode
 }) {
+  let t = getDictionary(lang)
   let router = useRouter()
   let { previousPathname } = useContext(AppContext)
 
@@ -41,7 +48,7 @@ export function ArticleLayout({
             <button
               type="button"
               onClick={() => router.back()}
-              aria-label="Go back to articles"
+              aria-label={t.article.back}
               className="group mb-8 flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-md shadow-zinc-800/5 ring-1 ring-zinc-900/5 transition lg:absolute lg:-left-5 lg:-mt-2 lg:mb-0 xl:-top-1.5 xl:left-0 xl:mt-0 dark:border dark:border-zinc-700/50 dark:bg-zinc-800 dark:ring-0 dark:ring-white/10 dark:hover:border-zinc-700 dark:hover:ring-white/20"
             >
               <ArrowLeftIcon className="h-4 w-4 stroke-zinc-500 transition group-hover:stroke-zinc-700 dark:stroke-zinc-500 dark:group-hover:stroke-zinc-400" />
@@ -61,13 +68,21 @@ export function ArticleLayout({
               </time>
             </header>
             <Prose className="mt-8" data-mdx-content>
+              {contentLang !== lang && t.article.fallbackNotice && (
+                <p
+                  lang={lang}
+                  className="rounded-xl border border-zinc-100 bg-zinc-50 px-4 py-3 text-sm text-zinc-600 dark:border-zinc-700/40 dark:bg-zinc-800/50 dark:text-zinc-400"
+                >
+                  {t.article.fallbackNotice}
+                </p>
+              )}
               {children}
             </Prose>
             <h2 className="my-12 text-2xl font-bold tracking-tight text-zinc-800 sm:text-3xl dark:text-zinc-100">
-              {article.title} 登記表格
+              {t.article.registrationHeading.replace('{title}', article.title)}
             </h2>
 
-            <RegistrationForm eventName={article.title} />
+            <RegistrationForm eventName={article.title} lang={lang} />
           </article>
         </div>
       </div>

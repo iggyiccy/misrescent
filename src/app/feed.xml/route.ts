@@ -30,10 +30,10 @@ export async function GET(req: Request) {
   })
 
   let articleIds = require
-    .context('../articles', true, /\/page\.mdx$/)
+    .context('../../content/articles', true, /\/zh\.mdx$/)
     .keys()
     .filter((key) => key.startsWith('./'))
-    .map((key) => key.slice(2).replace(/\/page\.mdx$/, ''))
+    .map((key) => key.slice(2).replace(/\/zh\.mdx$/, ''))
 
   for (let id of articleIds) {
     let url = String(new URL(`/articles/${id}`, req.url))

@@ -9,6 +9,9 @@ import { Popover, Transition } from '@headlessui/react'
 import clsx from 'clsx'
 
 import { Container } from '@/components/Container'
+import { LanguageSwitcher } from '@/components/LanguageSwitcher'
+import { localePath, stripLocalePrefix, type Locale } from '@/i18n/config'
+import { getDictionary } from '@/i18n/dictionaries'
 import avatarImage from '@/images/logo.jpg'
 
 function CloseIcon(props: React.ComponentPropsWithoutRef<'svg'>) {
@@ -88,13 +91,16 @@ function MobileNavItem({
   )
 }
 
-function MobileNavigation(
-  props: React.ComponentPropsWithoutRef<typeof Popover>,
-) {
+function MobileNavigation({
+  lang,
+  ...props
+}: React.ComponentPropsWithoutRef<typeof Popover> & { lang: Locale }) {
+  let t = getDictionary(lang)
+
   return (
     <Popover {...props}>
       <Popover.Button className="group flex items-center rounded-full bg-white/90 px-4 py-2 text-sm font-medium text-zinc-800 shadow-lg shadow-zinc-800/5 ring-1 ring-zinc-900/5 backdrop-blur dark:bg-zinc-800/90 dark:text-zinc-200 dark:ring-white/10 dark:hover:ring-white/20">
-        Menu
+        {t.header.menu}
         <ChevronDownIcon className="ml-3 h-auto w-2 stroke-zinc-500 group-hover:stroke-zinc-700 dark:group-hover:stroke-zinc-400" />
       </Popover.Button>
       <Transition.Root>
@@ -123,19 +129,30 @@ function MobileNavigation(
             className="fixed inset-x-4 top-8 z-50 origin-top rounded-3xl bg-white p-8 ring-1 ring-zinc-900/5 dark:bg-zinc-900 dark:ring-zinc-800"
           >
             <div className="flex flex-row-reverse items-center justify-between">
-              <Popover.Button aria-label="Close menu" className="-m-1 p-1">
+              <Popover.Button
+                aria-label={t.header.closeMenu}
+                className="-m-1 p-1"
+              >
                 <CloseIcon className="h-6 w-6 text-zinc-500 dark:text-zinc-400" />
               </Popover.Button>
               <h2 className="text-sm font-medium text-zinc-600 dark:text-zinc-400">
-                MRC 宣教資源中心
+                {t.header.mobileTitle}
               </h2>
             </div>
             <nav className="mt-6">
               <ul className="-my-2 divide-y divide-zinc-100 text-base text-zinc-800 dark:divide-zinc-100/5 dark:text-zinc-300">
-                <MobileNavItem href="/">首頁</MobileNavItem>
-                <MobileNavItem href="/about">關於我們</MobileNavItem>
-                <MobileNavItem href="/articles">宣教活動</MobileNavItem>
-                <MobileNavItem href="/#contact-us">聯絡我們</MobileNavItem>
+                <MobileNavItem href={localePath(lang, '/')}>
+                  {t.nav.home}
+                </MobileNavItem>
+                <MobileNavItem href={localePath(lang, '/about')}>
+                  {t.nav.about}
+                </MobileNavItem>
+                <MobileNavItem href={localePath(lang, '/articles')}>
+                  {t.nav.articles}
+                </MobileNavItem>
+                <MobileNavItem href={localePath(lang, '/#contact-us')}>
+                  {t.nav.contact}
+                </MobileNavItem>
               </ul>
             </nav>
           </Popover.Panel>
@@ -174,20 +191,28 @@ function NavItem({
   )
 }
 
-function DesktopNavigation(props: React.ComponentPropsWithoutRef<'nav'>) {
+function DesktopNavigation({
+  lang,
+  ...props
+}: React.ComponentPropsWithoutRef<'nav'> & { lang: Locale }) {
+  let t = getDictionary(lang)
+
   return (
     <nav {...props}>
       <ul className="flex rounded-full bg-white/90 px-3 text-sm font-medium text-zinc-800 shadow-lg shadow-zinc-800/5 ring-1 ring-zinc-900/5 backdrop-blur dark:bg-zinc-800/90 dark:text-zinc-200 dark:ring-white/10">
-        <NavItem href="/">首頁</NavItem>
-        <NavItem href="/about">關於我們</NavItem>
-        <NavItem href="/articles">宣教活動</NavItem>
-        <NavItem href="/#contact-us">聯絡我們</NavItem>
+        <NavItem href={localePath(lang, '/')}>{t.nav.home}</NavItem>
+        <NavItem href={localePath(lang, '/about')}>{t.nav.about}</NavItem>
+        <NavItem href={localePath(lang, '/articles')}>{t.nav.articles}</NavItem>
+        <NavItem href={localePath(lang, '/#contact-us')}>
+          {t.nav.contact}
+        </NavItem>
       </ul>
     </nav>
   )
 }
 
-function ThemeToggle() {
+function ThemeToggle({ lang }: { lang: Locale }) {
+  let t = getDictionary(lang)
   let { resolvedTheme, setTheme } = useTheme()
   let otherTheme = resolvedTheme === 'dark' ? 'light' : 'dark'
   let [mounted, setMounted] = useState(false)
@@ -199,7 +224,13 @@ function ThemeToggle() {
   return (
     <button
       type="button"
-      aria-label={mounted ? `Switch to ${otherTheme} theme` : 'Toggle theme'}
+      aria-label={
+        mounted
+          ? otherTheme === 'dark'
+            ? t.header.switchToDark
+            : t.header.switchToLight
+          : t.header.toggleTheme
+      }
       className="group rounded-full bg-white/90 px-3 py-2 shadow-lg shadow-zinc-800/5 ring-1 ring-zinc-900/5 backdrop-blur transition dark:bg-zinc-800/90 dark:ring-white/10 dark:hover:ring-white/20"
       onClick={() => setTheme(otherTheme)}
     >
@@ -231,16 +262,20 @@ function AvatarContainer({
 }
 
 function Avatar({
+  lang,
   large = false,
   className,
   ...props
 }: Omit<React.ComponentPropsWithoutRef<typeof Link>, 'href'> & {
+  lang: Locale
   large?: boolean
 }) {
+  let t = getDictionary(lang)
+
   return (
     <Link
-      href="/"
-      aria-label="Home"
+      href={localePath(lang, '/')}
+      aria-label={t.header.homeAria}
       className={clsx(className, 'pointer-events-auto')}
       {...props}
     >
@@ -258,8 +293,8 @@ function Avatar({
   )
 }
 
-export function Header() {
-  let isHomePage = usePathname() === '/'
+export function Header({ lang }: { lang: Locale }) {
+  let isHomePage = stripLocalePrefix(usePathname() ?? '/') === '/'
 
   let headerRef = useRef<React.ElementRef<'div'>>(null)
   let avatarRef = useRef<React.ElementRef<'div'>>(null)
@@ -403,6 +438,7 @@ export function Header() {
                     }}
                   />
                   <Avatar
+                    lang={lang}
                     large
                     className="block h-16 w-fit origin-left"
                     style={{ transform: 'var(--avatar-image-transform)' }}
@@ -431,17 +467,26 @@ export function Header() {
               <div className="flex flex-1">
                 {!isHomePage && (
                   <AvatarContainer>
-                    <Avatar />
+                    <Avatar lang={lang} />
                   </AvatarContainer>
                 )}
               </div>
               <div className="flex flex-1 justify-end md:justify-center">
-                <MobileNavigation className="pointer-events-auto md:hidden" />
-                <DesktopNavigation className="pointer-events-auto hidden md:block" />
+                <MobileNavigation
+                  lang={lang}
+                  className="pointer-events-auto md:hidden"
+                />
+                <DesktopNavigation
+                  lang={lang}
+                  className="pointer-events-auto hidden md:block"
+                />
               </div>
-              <div className="flex justify-end md:flex-1">
+              <div className="flex justify-end gap-2 md:flex-1">
                 <div className="pointer-events-auto">
-                  <ThemeToggle />
+                  <LanguageSwitcher lang={lang} />
+                </div>
+                <div className="pointer-events-auto">
+                  <ThemeToggle lang={lang} />
                 </div>
               </div>
             </div>

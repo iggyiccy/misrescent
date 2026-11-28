@@ -1,5 +1,7 @@
 import glob from 'fast-glob'
 
+import { defaultLocale, type Locale } from '@/i18n/config'
+
 interface Article {
   title: string
   description: string
@@ -11,26 +13,68 @@ export interface ArticleWithSlug extends Article {
   slug: string
 }
 
-async function importArticle(
-  articleFilename: string,
-): Promise<ArticleWithSlug> {
-  let { article } = (await import(`../app/articles/${articleFilename}`)) as {
-    default: React.ComponentType
-    article: Article
-  }
+interface ArticleModule {
+  default: React.ComponentType
+  article: Article
+}
 
-  return {
-    slug: articleFilename.replace(/(\/page)?\.mdx$/, ''),
-    ...article,
+export interface LoadedArticle {
+  article: ArticleWithSlug
+  Content: React.ComponentType
+  /** The language the body is actually written in (falls back to Chinese). */
+  contentLang: Locale
+}
+
+const CONTENT_DIR = './src/content/articles'
+
+export async function getArticleSlugs() {
+  let files = await glob(`*/${defaultLocale}.mdx`, { cwd: CONTENT_DIR })
+  return files.map((file) => file.replace(/\/[^/]+\.mdx$/, ''))
+}
+
+async function importArticle(
+  slug: string,
+  lang: Locale,
+): Promise<ArticleModule | null> {
+  try {
+    return (await import(
+      `../content/articles/${slug}/${lang}.mdx`
+    )) as ArticleModule
+  } catch {
+    return null
   }
 }
 
-export async function getAllArticles() {
-  let articleFilenames = await glob('*/page.mdx', {
-    cwd: './src/app/articles',
-  })
+/**
+ * Load one article in the requested language. An article that has not been
+ * translated yet is served in the default language instead of disappearing.
+ */
+export async function loadArticle(
+  slug: string,
+  lang: Locale,
+): Promise<LoadedArticle | null> {
+  let contentLang: Locale = lang
+  let mod = await importArticle(slug, lang)
 
-  let articles = await Promise.all(articleFilenames.map(importArticle))
+  if (!mod && lang !== defaultLocale) {
+    contentLang = defaultLocale
+    mod = await importArticle(slug, defaultLocale)
+  }
 
-  return articles.sort((a, z) => +new Date(z.date) - +new Date(a.date))
+  if (!mod) return null
+
+  return {
+    article: { slug, ...mod.article },
+    Content: mod.default,
+    contentLang,
+  }
+}
+
+export async function getAllArticles(lang: Locale = defaultLocale) {
+  let slugs = await getArticleSlugs()
+  let loaded = await Promise.all(slugs.map((slug) => loadArticle(slug, lang)))
+
+  return loaded
+    .flatMap((entry) => (entry ? [entry.article] : []))
+    .sort((a, z) => +new Date(z.date) - +new Date(a.date))
 }

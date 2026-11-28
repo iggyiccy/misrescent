@@ -1,6 +1,9 @@
 import Link from 'next/link'
 
 import { ContainerInner, ContainerOuter } from '@/components/Container'
+import { LanguageSwitcher } from '@/components/LanguageSwitcher'
+import { localePath, type Locale } from '@/i18n/config'
+import { getDictionary } from '@/i18n/dictionaries'
 
 function NavLink({
   href,
@@ -19,7 +22,9 @@ function NavLink({
   )
 }
 
-export function Footer() {
+export function Footer({ lang }: { lang: Locale }) {
+  let t = getDictionary(lang)
+
   return (
     <footer className="mt-32 flex-none">
       <ContainerOuter>
@@ -27,14 +32,20 @@ export function Footer() {
           <ContainerInner>
             <div className="flex flex-col items-center justify-between gap-6 sm:flex-row">
               <div className="flex flex-wrap justify-center gap-x-6 gap-y-1 text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                <NavLink href="/">首頁</NavLink>
-                <NavLink href="/about">關於我們</NavLink>
-                <NavLink href="/articles">宣教活動</NavLink>
-                <NavLink href="/#contact-us">聯絡我們</NavLink>
+                <NavLink href={localePath(lang, '/')}>{t.nav.home}</NavLink>
+                <NavLink href={localePath(lang, '/about')}>
+                  {t.nav.about}
+                </NavLink>
+                <NavLink href={localePath(lang, '/articles')}>
+                  {t.nav.articles}
+                </NavLink>
+                <NavLink href={localePath(lang, '/#contact-us')}>
+                  {t.nav.contact}
+                </NavLink>
+                <LanguageSwitcher lang={lang} variant="link" />
               </div>
               <p className="text-sm text-zinc-400 dark:text-zinc-500">
-                &copy; {new Date().getFullYear()} Mission Resources Centre | MRC
-                宣教資源中心. All rights reserved.
+                &copy; {new Date().getFullYear()} {t.footer.copyright}
               </p>
               {/* socials icons: facebook, instagram, linkedin */}
               <div className="flex gap-4">

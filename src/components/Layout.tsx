@@ -1,7 +1,14 @@
 import { Footer } from '@/components/Footer'
 import { Header } from '@/components/Header'
+import type { Locale } from '@/i18n/config'
 
-export function Layout({ children }: { children: React.ReactNode }) {
+export function Layout({
+  children,
+  lang,
+}: {
+  children: React.ReactNode
+  lang: Locale
+}) {
   return (
     <>
       <div className="fixed inset-0 flex justify-center sm:px-8">
@@ -10,9 +17,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </div>
       <div className="relative flex w-full flex-col">
-        <Header />
+        <Header lang={lang} />
         <main className="flex-auto">{children}</main>
-        <Footer />
+        <Footer lang={lang} />
       </div>
     </>
   )
